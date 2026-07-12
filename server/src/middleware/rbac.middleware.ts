@@ -50,7 +50,7 @@ const ROLE_PERMISSIONS: Record<string, Record<string, Permission>> = {
   },
 };
 
-export function authorize(module: string, requiredPermission: 'full' | 'read' = 'read') {
+export function authorizeRoles(...allowedRoles: string[]) {
   return (req: AuthRequest, res: Response, next: NextFunction): void => {
     const userRole = req.user?.role;
 
@@ -59,20 +59,7 @@ export function authorize(module: string, requiredPermission: 'full' | 'read' = 
       return;
     }
 
-    const rolePerms = ROLE_PERMISSIONS[userRole];
-    if (!rolePerms) {
-      res.status(403).json({ success: false, message: 'Unknown role' });
-      return;
-    }
-
-    const permission = rolePerms[module] || 'none';
-
-    if (permission === 'none') {
-      res.status(403).json({ success: false, message: 'Access denied' });
-      return;
-    }
-
-    if (requiredPermission === 'full' && permission !== 'full') {
+    if (!allowedRoles.includes(userRole)) {
       res.status(403).json({ success: false, message: 'Insufficient permissions' });
       return;
     }
@@ -80,5 +67,3 @@ export function authorize(module: string, requiredPermission: 'full' | 'read' = 
     next();
   };
 }
-
-export { ROLE_PERMISSIONS };

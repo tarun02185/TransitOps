@@ -13,7 +13,7 @@ export async function getDrivers(req: AuthRequest, res: Response, next: NextFunc
 
 export async function getDriver(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const driver = await driverService.getById(req.params.id);
+    const driver = await driverService.getById((req.params.id as string));
     sendSuccess(res, driver);
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);
@@ -38,7 +38,7 @@ export async function createDriver(req: AuthRequest, res: Response, next: NextFu
 
 export async function updateDriver(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const driver = await driverService.update(req.params.id, req.body);
+    const driver = await driverService.update((req.params.id as string), req.body);
     sendSuccess(res, driver, 'Driver updated');
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);
@@ -47,7 +47,7 @@ export async function updateDriver(req: AuthRequest, res: Response, next: NextFu
 
 export async function deleteDriver(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    await driverService.delete(req.params.id);
+    await driverService.delete((req.params.id as string));
     sendSuccess(res, null, 'Driver deleted');
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);

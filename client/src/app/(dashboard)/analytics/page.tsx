@@ -21,27 +21,46 @@ const KPI_CONFIG = [
 const VEHICLE_COLORS = ['#2563EB', '#16A34A', '#F59E0B', '#DC2626', '#8B5CF6', '#06B6D4', '#EC4899', '#F97316'];
 
 export default function AnalyticsPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [revenueData, setRevenueData] = useState<{ month: string; revenue: number }[]>([]);
   const [costliestData, setCostliestData] = useState<{ vehicle: string; cost: number }[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const role = user?.role || 'dispatcher';
+  const canViewFinancials = role === 'fleet_manager' || role === 'financial_analyst';
+
+  const visibleKpis = canViewFinancials
+    ? KPI_CONFIG
+    : KPI_CONFIG.filter(k => k.key === 'fuelEfficiency' || k.key === 'fleetUtilization');
+
   useEffect(() => {
     if (!token) return;
-    Promise.all([
+    
+    const fetchPromises: Promise<any>[] = [
       api<{ data: AnalyticsSummary }>('/analytics/summary', { token }),
-      api<{ data: { month: string; revenue: number }[] }>('/analytics/revenue-chart', { token }),
-      api<{ data: { vehicle: string; cost: number }[] }>('/analytics/costliest-vehicles', { token }),
-    ])
-      .then(([sRes, rRes, cRes]) => {
-        setSummary(sRes.data);
-        setRevenueData(rRes.data);
-        setCostliestData(cRes.data);
+    ];
+
+    if (canViewFinancials) {
+      fetchPromises.push(
+        api<{ data: { month: string; revenue: number }[] }>('/analytics/revenue-chart', { token })
+      );
+      fetchPromises.push(
+        api<{ data: { vehicle: string; cost: number }[] }>('/analytics/costliest-vehicles', { token })
+      );
+    }
+
+    Promise.all(fetchPromises)
+      .then((responses) => {
+        setSummary(responses[0].data);
+        if (canViewFinancials) {
+          setRevenueData(responses[1].data);
+          setCostliestData(responses[2].data);
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, canViewFinancials]);
 
   const exportCSV = () => {
     if (!summary) return;
@@ -94,7 +113,7 @@ export default function AnalyticsPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {KPI_CONFIG.map((kpi) => {
+        {visibleKpis.map((kpi) => {
           const Icon = kpi.icon;
           const value = summary[kpi.key as keyof AnalyticsSummary];
           return (
@@ -112,55 +131,57 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Revenue Chart */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-semibold text-gray-900">Monthly Revenue</h2>
+      {canViewFinancials && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Revenue Chart */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+            <div className="px-5 py-4 border-b border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900">Monthly Revenue</h2>
+            </div>
+            <div className="p-5 h-72">
+              {revenueData.length === 0 ? (
+                <EmptyState title="No revenue data" message="Revenue data will appear after completed trips." />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueData} margin={{ left: 10, right: 10, top: 5, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#6B7280' }} />
+                    <YAxis tick={{ fontSize: 12, fill: '#6B7280' }} />
+                    <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '13px' }} />
+                    <Bar dataKey="revenue" fill="#F59E0B" radius={[6, 6, 0, 0]} barSize={32} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
-          <div className="p-5 h-72">
-            {revenueData.length === 0 ? (
-              <EmptyState title="No revenue data" message="Revenue data will appear after completed trips." />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={revenueData} margin={{ left: 10, right: 10, top: 5, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#6B7280' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#6B7280' }} />
-                  <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '13px' }} />
-                  <Bar dataKey="revenue" fill="#F59E0B" radius={[6, 6, 0, 0]} barSize={32} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
 
-        {/* Costliest Vehicles */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-semibold text-gray-900">Top Costliest Vehicles</h2>
-          </div>
-          <div className="p-5 h-72">
-            {costliestData.length === 0 ? (
-              <EmptyState title="No data" message="Cost data will appear after fuel and expense entries." />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={costliestData} layout="vertical" margin={{ left: 10, right: 20, top: 5, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                  <XAxis type="number" tick={{ fontSize: 12, fill: '#6B7280' }} />
-                  <YAxis dataKey="vehicle" type="category" tick={{ fontSize: 11, fill: '#6B7280' }} width={100} />
-                  <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '13px' }} />
-                  <Bar dataKey="cost" radius={[0, 6, 6, 0]} barSize={24}>
-                    {costliestData.map((_, i) => (
-                      <Cell key={i} fill={VEHICLE_COLORS[i % VEHICLE_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+          {/* Costliest Vehicles */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+            <div className="px-5 py-4 border-b border-gray-100">
+              <h2 className="text-lg font-semibold text-gray-900">Top Costliest Vehicles</h2>
+            </div>
+            <div className="p-5 h-72">
+              {costliestData.length === 0 ? (
+                <EmptyState title="No data" message="Cost data will appear after fuel and expense entries." />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={costliestData} layout="vertical" margin={{ left: 10, right: 20, top: 5, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                    <XAxis type="number" tick={{ fontSize: 12, fill: '#6B7280' }} />
+                    <YAxis dataKey="vehicle" type="category" tick={{ fontSize: 11, fill: '#6B7280' }} width={100} />
+                    <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB', fontSize: '13px' }} />
+                    <Bar dataKey="cost" radius={[0, 6, 6, 0]} barSize={24}>
+                      {costliestData.map((_, i) => (
+                        <Cell key={i} fill={VEHICLE_COLORS[i % VEHICLE_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

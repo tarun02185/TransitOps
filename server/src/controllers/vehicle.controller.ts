@@ -15,7 +15,7 @@ export async function getVehicles(req: AuthRequest, res: Response, next: NextFun
 
 export async function getVehicle(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const vehicle = await vehicleService.getById(req.params.id);
+    const vehicle = await vehicleService.getById((req.params.id as string));
     sendSuccess(res, vehicle);
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);
@@ -40,7 +40,7 @@ export async function createVehicle(req: AuthRequest, res: Response, next: NextF
 
 export async function updateVehicle(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const vehicle = await vehicleService.update(req.params.id, req.body);
+    const vehicle = await vehicleService.update((req.params.id as string), req.body);
     sendSuccess(res, vehicle, 'Vehicle updated');
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);
@@ -49,7 +49,7 @@ export async function updateVehicle(req: AuthRequest, res: Response, next: NextF
 
 export async function deleteVehicle(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    await vehicleService.delete(req.params.id);
+    await vehicleService.delete((req.params.id as string));
     sendSuccess(res, null, 'Vehicle deleted');
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);

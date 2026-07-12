@@ -16,7 +16,7 @@ const EMPTY_FORM = {
 };
 
 export default function DriversPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('');
@@ -24,7 +24,11 @@ export default function DriversPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  const role = user?.role || 'dispatcher';
+  const canCreate = role === 'fleet_manager';
+  const canEditCompliance = role === 'safety_officer';
+  const canEditAny = canCreate || canEditCompliance;
 
   const fetchDrivers = useCallback(async () => {
     if (!token) return;
@@ -75,15 +79,7 @@ export default function DriversPage() {
     setSaving(false);
   };
 
-  const handleDelete = async () => {
-    if (!deleteId) return;
-    try {
-      await api(`/drivers/${deleteId}`, { method: 'DELETE', token: token! });
-      toast.success('Driver deleted');
-      setDeleteId(null);
-      fetchDrivers();
-    } catch (err: any) { toast.error(err.message || 'Failed to delete'); }
-  };
+
 
   const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition-all';
 
@@ -105,9 +101,11 @@ export default function DriversPage() {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Drivers & Safety Profiles</h1>
           <p className="text-sm text-gray-500 mt-1">Manage drivers, licenses, and safety scores</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]">
-          <Plus size={16} /> Add Driver
-        </button>
+        {canCreate && (
+          <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]">
+            <Plus size={16} /> Add Driver
+          </button>
+        )}
       </div>
 
       {/* Status Filters */}
@@ -131,9 +129,10 @@ export default function DriversPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50">
-                  {['Name', 'License No.', 'Category', 'Expiry', 'Contact', 'Compliance %', 'Safety Score', 'Status', 'Actions'].map(h => (
+                  {['Name', 'License No.', 'Category', 'Expiry', 'Contact', 'Compliance %', 'Safety Score', 'Status'].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                   ))}
+                  {canEditAny && <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -156,12 +155,13 @@ export default function DriversPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3"><StatusBadge status={d.status} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
-                        <button onClick={() => openEdit(d)} className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all"><Pencil size={14} /></button>
-                        <button onClick={() => setDeleteId(d.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all"><Trash2 size={14} /></button>
-                      </div>
-                    </td>
+                    {canEditAny && (
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => openEdit(d)} className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all"><Pencil size={14} /></button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -175,16 +175,16 @@ export default function DriversPage() {
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Full Name</label>
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} placeholder="Rajesh Kumar" />
+            <input disabled={!canCreate} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`${inputClass} disabled:bg-gray-100`} placeholder="Rajesh Kumar" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">License Number</label>
-              <input value={form.licenseNumber} onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })} className={inputClass} placeholder="DL-1234567890" />
+              <input disabled={!canEditCompliance && !!editingId} value={form.licenseNumber} onChange={(e) => setForm({ ...form, licenseNumber: e.target.value })} className={`${inputClass} disabled:bg-gray-100`} placeholder="DL-1234567890" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Category</label>
-              <select value={form.licenseCategory} onChange={(e) => setForm({ ...form, licenseCategory: e.target.value })} className={inputClass + ' bg-white'}>
+              <select disabled={!canEditCompliance && !!editingId} value={form.licenseCategory} onChange={(e) => setForm({ ...form, licenseCategory: e.target.value })} className={`${inputClass} bg-white disabled:bg-gray-100`}>
                 <option value="LMV">LMV</option>
                 <option value="HMV">HMV</option>
               </select>
@@ -193,21 +193,21 @@ export default function DriversPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">License Expiry</label>
-              <input type="date" value={form.licenseExpiryDate} onChange={(e) => setForm({ ...form, licenseExpiryDate: e.target.value })} className={inputClass} />
+              <input disabled={!canEditCompliance && !!editingId} type="date" value={form.licenseExpiryDate} onChange={(e) => setForm({ ...form, licenseExpiryDate: e.target.value })} className={`${inputClass} disabled:bg-gray-100`} />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Contact Number</label>
-              <input value={form.contactNumber} onChange={(e) => setForm({ ...form, contactNumber: e.target.value })} className={inputClass} placeholder="+91 98765 43210" />
+              <input disabled={!canCreate} value={form.contactNumber} onChange={(e) => setForm({ ...form, contactNumber: e.target.value })} className={`${inputClass} disabled:bg-gray-100`} placeholder="+91 98765 43210" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Safety Score</label>
-              <input type="number" value={form.safetyScore} onChange={(e) => setForm({ ...form, safetyScore: e.target.value })} className={inputClass} min="0" max="100" />
+              <input disabled={!canEditCompliance && !!editingId} type="number" value={form.safetyScore} onChange={(e) => setForm({ ...form, safetyScore: e.target.value })} className={`${inputClass} disabled:bg-gray-100`} min="0" max="100" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Status</label>
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={inputClass + ' bg-white'}>
+              <select disabled={!canEditCompliance && !!editingId} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className={`${inputClass} bg-white disabled:bg-gray-100`}>
                 {DRIVER_STATUSES.map(s => <option key={s} value={s}>{formatStatus(s)}</option>)}
               </select>
             </div>
@@ -217,17 +217,6 @@ export default function DriversPage() {
             <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all disabled:opacity-50">
               {saving ? 'Saving...' : editingId ? 'Update' : 'Add Driver'}
             </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Delete Confirmation */}
-      <Modal isOpen={!!deleteId} onClose={() => setDeleteId(null)} title="Delete Driver">
-        <div className="text-center">
-          <p className="text-sm text-gray-600 mb-6">Are you sure you want to delete this driver? This action cannot be undone.</p>
-          <div className="flex justify-center gap-3">
-            <button onClick={() => setDeleteId(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">Cancel</button>
-            <button onClick={handleDelete} className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-all">Delete</button>
           </div>
         </div>
       </Modal>

@@ -14,12 +14,15 @@ const SERVICE_TYPES = ['Oil Change', 'Brake Repair', 'Tire Replacement', 'Engine
 const EMPTY_FORM = { vehicleId: '', serviceType: 'General Service', cost: '', serviceDate: '', notes: '' };
 
 export default function MaintenancePage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+
+  const role = user?.role || 'dispatcher';
+  const canManage = role === 'fleet_manager';
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -87,50 +90,52 @@ export default function MaintenancePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Left — Log Service Record */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Plus size={18} className="text-amber-500" /> Log Service Record
-            </h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Vehicle</label>
-                <select value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })} className={inputClass + ' bg-white'}>
-                  <option value="">Select vehicle</option>
-                  {vehicles.map(v => (
-                    <option key={v.id} value={v.id}>{v.registrationNumber} — {v.nameModel}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Service Type</label>
-                <select value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })} className={inputClass + ' bg-white'}>
-                  {SERVICE_TYPES.map(s => <option key={s}>{s}</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+        {canManage && (
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <Plus size={18} className="text-amber-500" /> Log Service Record
+              </h2>
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Cost (₹)</label>
-                  <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inputClass} />
+                  <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Vehicle</label>
+                  <select value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })} className={inputClass + ' bg-white'}>
+                    <option value="">Select vehicle</option>
+                    {vehicles.map(v => (
+                      <option key={v.id} value={v.id}>{v.registrationNumber} — {v.nameModel}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Service Date</label>
-                  <input type="date" value={form.serviceDate} onChange={(e) => setForm({ ...form, serviceDate: e.target.value })} className={inputClass} />
+                  <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Service Type</label>
+                  <select value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })} className={inputClass + ' bg-white'}>
+                    {SERVICE_TYPES.map(s => <option key={s}>{s}</option>)}
+                  </select>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Cost (₹)</label>
+                    <input type="number" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={inputClass} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Service Date</label>
+                    <input type="date" value={form.serviceDate} onChange={(e) => setForm({ ...form, serviceDate: e.target.value })} className={inputClass} />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Notes</label>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputClass + ' h-20 resize-none'} placeholder="Optional notes..." />
+                </div>
+                <button onClick={handleCreate} disabled={saving} className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all disabled:opacity-50">
+                  {saving ? 'Saving...' : 'Log Service Record'}
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Notes</label>
-                <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputClass + ' h-20 resize-none'} placeholder="Optional notes..." />
-              </div>
-              <button onClick={handleCreate} disabled={saving} className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all disabled:opacity-50">
-                {saving ? 'Saving...' : 'Log Service Record'}
-              </button>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Right — Service Log Table */}
-        <div className="lg:col-span-3">
+        <div className={canManage ? 'lg:col-span-3' : 'lg:col-span-5'}>
           <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-100">
               <h2 className="text-lg font-semibold text-gray-900">Service Log</h2>
@@ -142,9 +147,10 @@ export default function MaintenancePage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50">
-                      {['Vehicle', 'Service Type', 'Cost', 'Date', 'Status', ''].map(h => (
+                      {['Vehicle', 'Service Type', 'Cost', 'Date', 'Status'].map(h => (
                         <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                       ))}
+                      {canManage && <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider"></th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -155,13 +161,15 @@ export default function MaintenancePage() {
                         <td className="px-4 py-3 text-gray-700">₹{log.cost.toLocaleString()}</td>
                         <td className="px-4 py-3 text-gray-600">{new Date(log.serviceDate).toLocaleDateString()}</td>
                         <td className="px-4 py-3"><StatusBadge status={log.status} /></td>
-                        <td className="px-4 py-3">
-                          {log.status === 'Active' && (
-                            <button onClick={() => handleComplete(log.id)} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all">
-                              Complete
-                            </button>
-                          )}
-                        </td>
+                        {canManage && (
+                          <td className="px-4 py-3">
+                            {log.status === 'Active' && (
+                              <button onClick={() => handleComplete(log.id)} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all">
+                                Complete
+                              </button>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

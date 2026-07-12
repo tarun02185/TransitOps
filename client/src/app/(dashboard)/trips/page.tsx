@@ -48,7 +48,7 @@ function TripStepper({ status }: { status: string }) {
 }
 
 export default function TripsPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [availableVehicles, setAvailableVehicles] = useState<Vehicle[]>([]);
   const [availableDrivers, setAvailableDrivers] = useState<Driver[]>([]);
@@ -59,6 +59,10 @@ export default function TripsPage() {
   const [cancelModal, setCancelModal] = useState<string | null>(null);
   const [completeForm, setCompleteForm] = useState({ finalOdometerKm: '', fuelConsumedLiters: '' });
   const [selectedCapacity, setSelectedCapacity] = useState<number | null>(null);
+
+  const role = user?.role || 'dispatcher';
+  const canManage = role === 'dispatcher' || role === 'fleet_manager';
+  const isSupervisory = role === 'fleet_manager';
 
   const fetchTrips = useCallback(async () => {
     if (!token) return;
@@ -171,11 +175,15 @@ export default function TripsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Left Panel — Create Trip Form */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Plus size={18} className="text-amber-500" /> Create Trip
-            </h2>
+        {canManage && (
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <Plus size={18} className="text-amber-500" /> Create Trip
+                </span>
+                {isSupervisory && <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-purple-100 text-purple-700">Supervisory</span>}
+              </h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Source</label>
@@ -235,9 +243,10 @@ export default function TripsPage() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Right Panel — Live Board */}
-        <div className="lg:col-span-3 space-y-4">
+        <div className={`space-y-4 ${canManage ? 'lg:col-span-3' : 'lg:col-span-5'}`}>
           <h2 className="text-lg font-semibold text-gray-900">Live Board</h2>
           {trips.length === 0 ? (
             <EmptyState title="No trips" message="Create your first trip." icon={<Route size={28} className="text-gray-400" />} />
@@ -259,23 +268,25 @@ export default function TripsPage() {
                   <TripStepper status={trip.status} />
 
                   {/* Actions */}
-                  <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
-                    {trip.status === 'Draft' && (
-                      <button onClick={() => handleDispatch(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-all">
-                        <Play size={12} /> Dispatch
-                      </button>
-                    )}
-                    {trip.status === 'Dispatched' && (
-                      <button onClick={() => setCompleteModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all">
-                        <CheckCircle2 size={12} /> Complete
-                      </button>
-                    )}
-                    {(trip.status === 'Draft' || trip.status === 'Dispatched') && (
-                      <button onClick={() => setCancelModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-all">
-                        <XCircle size={12} /> Cancel
-                      </button>
-                    )}
-                  </div>
+                  {canManage && (
+                    <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                      {trip.status === 'Draft' && (
+                        <button onClick={() => handleDispatch(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-all">
+                          <Play size={12} /> Dispatch
+                        </button>
+                      )}
+                      {trip.status === 'Dispatched' && (
+                        <button onClick={() => setCompleteModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all">
+                          <CheckCircle2 size={12} /> Complete
+                        </button>
+                      )}
+                      {(trip.status === 'Draft' || trip.status === 'Dispatched') && (
+                        <button onClick={() => setCancelModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-all">
+                          <XCircle size={12} /> Cancel
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

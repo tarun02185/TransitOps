@@ -16,7 +16,7 @@ const EMPTY_FORM = {
 };
 
 export default function FleetPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('');
@@ -26,7 +26,9 @@ export default function FleetPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  const role = user?.role || 'dispatcher';
+  const canManage = role === 'fleet_manager';
 
   const fetchVehicles = useCallback(async () => {
     if (!token) return;
@@ -78,17 +80,7 @@ export default function FleetPage() {
     setSaving(false);
   };
 
-  const handleDelete = async () => {
-    if (!deleteId) return;
-    try {
-      await api(`/vehicles/${deleteId}`, { method: 'DELETE', token: token! });
-      toast.success('Vehicle deleted');
-      setDeleteId(null);
-      fetchVehicles();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete');
-    }
-  };
+
 
   const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition-all';
 
@@ -110,9 +102,11 @@ export default function FleetPage() {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Vehicle Registry</h1>
           <p className="text-sm text-gray-500 mt-1">Manage your fleet vehicles</p>
         </div>
-        <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]">
-          <Plus size={16} /> Add Vehicle
-        </button>
+        {canManage && (
+          <button onClick={openAdd} className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]">
+            <Plus size={16} /> Add Vehicle
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -144,9 +138,10 @@ export default function FleetPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50">
-                  {['Reg. No.', 'Name / Model', 'Type', 'Capacity (kg)', 'Odometer (km)', 'Acq. Cost', 'Status', 'Actions'].map(h => (
+                  {['Reg. No.', 'Name / Model', 'Type', 'Capacity (kg)', 'Odometer (km)', 'Acq. Cost', 'Status'].map(h => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{h}</th>
                   ))}
+                  {canManage && <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -159,12 +154,13 @@ export default function FleetPage() {
                     <td className="px-4 py-3 text-gray-600">{v.odometerKm.toLocaleString()}</td>
                     <td className="px-4 py-3 text-gray-600">₹{v.acquisitionCost.toLocaleString()}</td>
                     <td className="px-4 py-3"><StatusBadge status={v.status} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
-                        <button onClick={() => openEdit(v)} className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all"><Pencil size={14} /></button>
-                        <button onClick={() => setDeleteId(v.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all"><Trash2 size={14} /></button>
-                      </div>
-                    </td>
+                    {canManage && (
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => openEdit(v)} className="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all"><Pencil size={14} /></button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -221,17 +217,6 @@ export default function FleetPage() {
             <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all disabled:opacity-50">
               {saving ? 'Saving...' : editingId ? 'Update' : 'Add Vehicle'}
             </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Delete Confirmation */}
-      <Modal isOpen={!!deleteId} onClose={() => setDeleteId(null)} title="Delete Vehicle">
-        <div className="text-center">
-          <p className="text-sm text-gray-600 mb-6">Are you sure you want to delete this vehicle? This action cannot be undone.</p>
-          <div className="flex justify-center gap-3">
-            <button onClick={() => setDeleteId(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">Cancel</button>
-            <button onClick={handleDelete} className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-all">Delete</button>
           </div>
         </div>
       </Modal>

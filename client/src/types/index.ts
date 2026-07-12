@@ -142,15 +142,15 @@ export function formatStatus(status: string): string {
 }
 
 export const ROLE_SIDEBAR_ITEMS: Record<string, string[]> = {
-  fleet_manager: ['dashboard', 'fleet', 'drivers', 'maintenance', 'analytics', 'settings'],
-  dispatcher: ['dashboard', 'fleet', 'trips'],
-  safety_officer: ['dashboard', 'drivers', 'trips'],
-  financial_analyst: ['dashboard', 'fleet', 'fuel-expenses', 'analytics'],
+  fleet_manager: ['dashboard', 'fleet', 'drivers', 'trips', 'maintenance', 'fuel-expenses', 'analytics', 'settings'],
+  dispatcher: ['dashboard', 'fleet', 'drivers', 'trips', 'analytics'],
+  safety_officer: ['dashboard', 'fleet', 'drivers', 'trips', 'analytics'],
+  financial_analyst: ['dashboard', 'fleet', 'drivers', 'trips', 'maintenance', 'fuel-expenses', 'analytics'],
 };
 
-export const ROLE_PERMISSIONS: Record<string, Record<string, 'full' | 'read' | 'none'>> = {
-  fleet_manager: { vehicles: 'full', drivers: 'full', trips: 'none', maintenance: 'full', fuel_logs: 'none', expenses: 'none', analytics: 'full', settings: 'full' },
-  dispatcher: { vehicles: 'read', drivers: 'none', trips: 'full', maintenance: 'none', fuel_logs: 'none', expenses: 'none', analytics: 'none', settings: 'none' },
-  safety_officer: { vehicles: 'none', drivers: 'full', trips: 'read', maintenance: 'none', fuel_logs: 'none', expenses: 'none', analytics: 'none', settings: 'none' },
-  financial_analyst: { vehicles: 'read', drivers: 'none', trips: 'none', maintenance: 'none', fuel_logs: 'full', expenses: 'full', analytics: 'full', settings: 'none' },
+export const ROLE_PERMISSIONS: Record<string, Record<string, 'manage' | 'read' | 'none' | 'create_only' | 'compliance_only'>> = {
+  fleet_manager: { vehicles: 'manage', drivers: 'create_only', trips: 'manage', maintenance: 'manage', fuel_logs: 'manage', expenses: 'manage', analytics: 'manage', settings: 'manage' },
+  dispatcher: { vehicles: 'read', drivers: 'read', trips: 'manage', maintenance: 'read', fuel_logs: 'none', expenses: 'none', analytics: 'read', settings: 'none' },
+  safety_officer: { vehicles: 'read', drivers: 'compliance_only', trips: 'read', maintenance: 'none', fuel_logs: 'none', expenses: 'none', analytics: 'read', settings: 'none' },
+  financial_analyst: { vehicles: 'read', drivers: 'read', trips: 'read', maintenance: 'read', fuel_logs: 'read', expenses: 'read', analytics: 'read', settings: 'none' },
 };

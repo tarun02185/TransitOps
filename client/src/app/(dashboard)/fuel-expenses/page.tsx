@@ -10,7 +10,7 @@ import { Plus, Fuel, Receipt } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function FuelExpensesPage() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [tab, setTab] = useState<'fuel' | 'expenses'>('fuel');
   const [fuelLogs, setFuelLogs] = useState<FuelLog[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -22,6 +22,9 @@ export default function FuelExpensesPage() {
   const [fuelForm, setFuelForm] = useState({ vehicleId: '', liters: '', cost: '', fuelDate: '' });
   const [expenseForm, setExpenseForm] = useState({ tripId: '', vehicleId: '', tollCost: '', otherCost: '', maintenanceCost: '', description: '' });
   const [saving, setSaving] = useState(false);
+
+  const role = user?.role || 'dispatcher';
+  const canManage = role === 'fleet_manager';
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -100,12 +103,14 @@ export default function FuelExpensesPage() {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Fuel & Expense Management</h1>
           <p className="text-sm text-gray-500 mt-1">Track fuel consumption and operational expenses</p>
         </div>
-        <button
-          onClick={() => tab === 'fuel' ? setFuelModal(true) : setExpenseModal(true)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]"
-        >
-          <Plus size={16} /> {tab === 'fuel' ? 'Log Fuel' : 'Add Expense'}
-        </button>
+        {canManage && (
+          <button
+            onClick={() => tab === 'fuel' ? setFuelModal(true) : setExpenseModal(true)}
+            className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all hover:scale-[1.02]"
+          >
+            <Plus size={16} /> {tab === 'fuel' ? 'Log Fuel' : 'Add Expense'}
+          </button>
+        )}
       </div>
 
       {/* Total Cost */}

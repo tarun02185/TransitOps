@@ -21,7 +21,7 @@ export async function createMaintenanceLog(req: AuthRequest, res: Response, next
 
 export async function updateMaintenanceLog(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const log = await maintenanceService.update(req.params.id, req.body);
+    const log = await maintenanceService.update((req.params.id as string), req.body);
     sendSuccess(res, log, 'Maintenance record updated');
   } catch (error: any) {
     error.statusCode ? sendError(res, error.message, error.statusCode) : next(error);

@@ -125,9 +125,12 @@ export default function SettingsPage() {
                     const perm = ROLE_PERMISSIONS[role]?.[mod] || 'none';
                     return (
                       <td key={role} className="px-4 py-3 text-center">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold
-                          ${perm === 'full' ? 'bg-green-100 text-green-700' : perm === 'read' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-400'}`}>
-                          {perm === 'full' ? 'Full' : perm === 'read' ? 'Read' : 'None'}
+                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider
+                          ${perm === 'manage' ? 'bg-green-100 text-green-700' 
+                          : perm === 'create_only' || perm === 'compliance_only' ? 'bg-purple-100 text-purple-700'
+                          : perm === 'read' ? 'bg-blue-100 text-blue-700' 
+                          : 'bg-gray-100 text-gray-400'}`}>
+                          {perm.replace('_', ' ')}
                         </span>
                       </td>
                     );
