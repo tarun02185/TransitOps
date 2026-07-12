@@ -7,8 +7,9 @@ import { Trip, Vehicle, Driver, formatStatus } from '@/types';
 import StatusBadge from '@/components/ui/StatusBadge';
 import Modal from '@/components/ui/Modal';
 import EmptyState from '@/components/ui/EmptyState';
-import { Plus, Play, CheckCircle2, XCircle, Route, AlertTriangle } from 'lucide-react';
+import { Plus, Play, CheckCircle2, XCircle, Route, AlertTriangle, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { exportTableToPDF } from '@/utils/pdfExport';
 
 const EMPTY_FORM = {
   source: '', destination: '', vehicleId: '', driverId: '',
@@ -28,11 +29,11 @@ function TripStepper({ status }: { status: string }) {
         return (
           <div key={step} className="flex items-center gap-1">
             <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold
-              ${isDone ? 'bg-green-500 text-white' : isCurrent ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+              ${isDone ? 'bg-green-500 text-white' : isCurrent ? 'bg-blue-500 text-white' : 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400'}`}>
               {isDone ? '✓' : i + 1}
             </div>
-            <span className={`${isDone ? 'text-green-600' : isCurrent ? 'text-blue-600 font-medium' : 'text-gray-400'}`}>{step}</span>
-            {i < steps.length - 1 && <div className={`w-6 h-0.5 ${isDone ? 'bg-green-400' : 'bg-gray-200'}`} />}
+            <span className={`${isDone ? 'text-green-600' : isCurrent ? 'text-blue-600 font-medium' : 'text-gray-400 dark:text-slate-500'}`}>{step}</span>
+            {i < steps.length - 1 && <div className={`w-6 h-0.5 ${isDone ? 'bg-green-400' : 'bg-gray-200 dark:bg-slate-700'}`} />}
           </div>
         );
       })}
@@ -152,33 +153,51 @@ export default function TripsPage() {
     } catch (err: any) { toast.error(err.message || 'Failed to cancel'); }
   };
 
-  const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition-all';
+  const exportPDF = () => {
+    if (trips.length === 0) return;
+    const rows = trips.map(t => [
+      t.tripCode,
+      t.source,
+      t.destination,
+      t.vehicle?.registrationNumber || 'N/A',
+      t.driver?.name || 'N/A',
+      t.status
+    ]);
+    exportTableToPDF('Trips Management', ['Trip Code', 'Source', 'Destination', 'Vehicle', 'Driver', 'Status'], rows, 'transitops_trips.pdf');
+  };
+
+  const inputClass = 'w-full px-3 py-2.5 border border-gray-300 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-800 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition-all dark:text-white';
 
   if (loading) {
     return (
       <div className="animate-pulse space-y-4">
-        <div className="h-8 bg-gray-200 rounded w-40" />
+        <div className="h-8 bg-gray-200 dark:bg-slate-800 rounded w-40" />
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-2 h-96 bg-gray-200 rounded-xl" />
-          <div className="lg:col-span-3 h-96 bg-gray-200 rounded-xl" />
+          <div className="lg:col-span-2 h-96 bg-gray-200 dark:bg-slate-800 rounded-xl" />
+          <div className="lg:col-span-3 h-96 bg-gray-200 dark:bg-slate-800 rounded-xl" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-[slideUp_200ms_ease-out]">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Trip Dispatcher</h1>
-        <p className="text-sm text-gray-500 mt-1">Create, dispatch, and manage trips</p>
+    <div className="space-y-8 animate-[slideUp_200ms_ease-out]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Trip Dispatcher</h1>
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-2">Create, dispatch, and manage trips</p>
+        </div>
+        <button onClick={exportPDF} className="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition-all duration-200 active:scale-[0.98] self-start md:self-auto">
+          <Download size={16} /> Export PDF
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Left Panel — Create Trip Form */}
         {canManage && (
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Plus size={18} className="text-amber-500" /> Create Trip
                 </span>
@@ -236,7 +255,7 @@ export default function TripsPage() {
               <button
                 onClick={handleCreate}
                 disabled={creating || cargoOverCapacity}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition-all disabled:opacity-50"
+                className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 hover:brightness-105 text-white text-sm font-medium rounded-lg transition-all duration-200 active:scale-[0.98] disabled:opacity-50"
               >
                 {creating ? 'Creating...' : 'Create Trip'}
               </button>
@@ -247,17 +266,17 @@ export default function TripsPage() {
 
         {/* Right Panel — Live Board */}
         <div className={`space-y-4 ${canManage ? 'lg:col-span-3' : 'lg:col-span-5'}`}>
-          <h2 className="text-lg font-semibold text-gray-900">Live Board</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Live Board</h2>
           {trips.length === 0 ? (
             <EmptyState title="No trips" message="Create your first trip." icon={<Route size={28} className="text-gray-400" />} />
           ) : (
             <div className="space-y-3">
               {trips.map(trip => (
-                <div key={trip.id} className="bg-white rounded-xl border border-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-4 hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-shadow">
+                <div key={trip.id} className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-4 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(0,0,0,0.08)] transition-all duration-200">
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <span className="font-mono text-xs text-amber-600 font-semibold">{trip.tripCode}</span>
-                      <p className="text-sm font-medium text-gray-800 mt-0.5">{trip.source} → {trip.destination}</p>
+                      <p className="text-sm font-medium text-gray-800 dark:text-slate-200 mt-0.5">{trip.source} → {trip.destination}</p>
                     </div>
                     <StatusBadge status={trip.status} />
                   </div>
@@ -269,19 +288,19 @@ export default function TripsPage() {
 
                   {/* Actions */}
                   {canManage && (
-                    <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                    <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-slate-800">
                       {trip.status === 'Draft' && (
-                        <button onClick={() => handleDispatch(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-all">
+                        <button onClick={() => handleDispatch(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-all duration-200 active:scale-[0.98]">
                           <Play size={12} /> Dispatch
                         </button>
                       )}
                       {trip.status === 'Dispatched' && (
-                        <button onClick={() => setCompleteModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all">
+                        <button onClick={() => setCompleteModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-lg transition-all duration-200 active:scale-[0.98]">
                           <CheckCircle2 size={12} /> Complete
                         </button>
                       )}
                       {(trip.status === 'Draft' || trip.status === 'Dispatched') && (
-                        <button onClick={() => setCancelModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-all">
+                        <button onClick={() => setCancelModal(trip.id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-all duration-200 active:scale-[0.98]">
                           <XCircle size={12} /> Cancel
                         </button>
                       )}
@@ -305,8 +324,8 @@ export default function TripsPage() {
             <label className="block text-xs font-medium text-gray-600 mb-1.5 uppercase tracking-wider">Fuel Consumed (liters)</label>
             <input type="number" value={completeForm.fuelConsumedLiters} onChange={(e) => setCompleteForm({ ...completeForm, fuelConsumedLiters: e.target.value })} className={inputClass} />
           </div>
-          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
-            <button onClick={() => setCompleteModal(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">Cancel</button>
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-slate-800">
+            <button onClick={() => setCompleteModal(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-slate-300 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition-all">Cancel</button>
             <button onClick={handleComplete} className="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-all">Complete Trip</button>
           </div>
         </div>
@@ -315,10 +334,10 @@ export default function TripsPage() {
       {/* Cancel Trip Modal */}
       <Modal isOpen={!!cancelModal} onClose={() => setCancelModal(null)} title="Cancel Trip">
         <div className="text-center">
-          <p className="text-sm text-gray-600 mb-2">Are you sure you want to cancel this trip?</p>
+          <p className="text-sm text-gray-600 dark:text-slate-300 mb-2">Are you sure you want to cancel this trip?</p>
           <p className="text-xs text-gray-400 mb-6">The vehicle and driver will be restored to &quot;Available&quot; status.</p>
           <div className="flex justify-center gap-3">
-            <button onClick={() => setCancelModal(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-all">No, Keep Trip</button>
+            <button onClick={() => setCancelModal(null)} className="px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-slate-300 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition-all">No, Keep Trip</button>
             <button onClick={handleCancel} className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-all">Yes, Cancel Trip</button>
           </div>
         </div>

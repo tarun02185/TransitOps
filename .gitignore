@@ -1,5 +1,27 @@
-# logs
-logs
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# ─── Build Outputs ───────────────────────────────────────────────────────────
+dist/
+dist-ssr/
+.next/
+out/
+build/
+
+# ─── Environment Variables ───────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,43 +29,49 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# diagnostics
-node_modules/
-dist/
-dist-ssr/
-*.local
+# ─── OS Files ────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Editor directories and files
+# ─── Editor / IDE ────────────────────────────────────────────────────────────
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*.pem
 
-# env
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# ─── TypeScript / Next.js Cache ──────────────────────────────────────────────
+*.tsbuildinfo
+*.local
+next-env.d.ts
 
-# next.js
-.next/
-out/
+# ─── Testing ─────────────────────────────────────────────────────────────────
+coverage/
 
-# AI generated unnecessary files
+# ─── Vercel ──────────────────────────────────────────────────────────────────
+.vercel
+
+# ─── AI / Agent Files ────────────────────────────────────────────────────────
 AGENTS.md
 CLAUDE.md
+.gemini/
 brain/
 artifacts/
 scratch/
-.gemini/
 
-# AI planning docs & UI references
+# ─── Next.js Default Boilerplate (unused) ────────────────────────────────────
+client/public/file.svg
+client/public/globe.svg
+client/public/next.svg
+client/public/vercel.svg
+client/public/window.svg
+
+# ─── Internal Planning Docs & UI References (not part of the app) ────────────
 UI_documentation/
 docs/
 TransitOps_Smart_Transport_Operations_Platform.md

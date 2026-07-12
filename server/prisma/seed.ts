@@ -3,8 +3,12 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+function randomDate(start: Date, end: Date) {
+  return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+}
+
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('🌱 Seeding database with expanded synthetic data...');
 
   // Clear existing data
   await prisma.expense.deleteMany();
@@ -27,209 +31,186 @@ async function main() {
 
   const [fleetManagerRole, dispatcherRole, safetyOfficerRole, financialAnalystRole] = roles;
 
-  // 2. Create users (password: "password123" for all)
+  // 2. Create users
   const passwordHash = await bcrypt.hash('password123', 12);
-
   const users = await Promise.all([
-    prisma.user.create({
-      data: { email: 'fleet@transitops.in', passwordHash, fullName: 'Raven Kumar', roleId: fleetManagerRole.id },
-    }),
-    prisma.user.create({
-      data: { email: 'dispatch@transitops.in', passwordHash, fullName: 'Arjun Singh', roleId: dispatcherRole.id },
-    }),
-    prisma.user.create({
-      data: { email: 'safety@transitops.in', passwordHash, fullName: 'Meera Patel', roleId: safetyOfficerRole.id },
-    }),
-    prisma.user.create({
-      data: { email: 'finance@transitops.in', passwordHash, fullName: 'Vikram Sharma', roleId: financialAnalystRole.id },
-    }),
+    prisma.user.create({ data: { email: 'fleet@transitops.in', passwordHash, fullName: 'Arjun Mehta', roleId: fleetManagerRole.id } }),
+    prisma.user.create({ data: { email: 'dispatch@transitops.in', passwordHash, fullName: 'Arjun Singh', roleId: dispatcherRole.id } }),
+    prisma.user.create({ data: { email: 'safety@transitops.in', passwordHash, fullName: 'Meera Patel', roleId: safetyOfficerRole.id } }),
+    prisma.user.create({ data: { email: 'finance@transitops.in', passwordHash, fullName: 'Vikram Sharma', roleId: financialAnalystRole.id } }),
   ]);
-
   const [fleetManager, dispatcher] = users;
 
-  // 3. Create vehicles
-  const vehicles = await Promise.all([
-    prisma.vehicle.create({
-      data: {
-        registrationNumber: 'GJ01AB4521', nameModel: 'VAN-05', type: 'Van',
-        maxLoadCapacityKg: 500, odometerKm: 74000, acquisitionCost: 620000,
-        status: 'Available', region: 'Gandhinagar', createdById: fleetManager.id,
-      },
-    }),
-    prisma.vehicle.create({
-      data: {
-        registrationNumber: 'GJ01AB9987', nameModel: 'TRUCK-11', type: 'Truck',
-        maxLoadCapacityKg: 5000, odometerKm: 182000, acquisitionCost: 2450000,
-        status: 'Available', region: 'Ahmedabad', createdById: fleetManager.id,
-      },
-    }),
-    prisma.vehicle.create({
-      data: {
-        registrationNumber: 'GJ01AB1120', nameModel: 'MINI-03', type: 'Mini',
-        maxLoadCapacityKg: 1000, odometerKm: 66000, acquisitionCost: 410000,
-        status: 'Available', region: 'Gandhinagar', createdById: fleetManager.id,
-      },
-    }),
-    prisma.vehicle.create({
-      data: {
-        registrationNumber: 'GJ01AB0087', nameModel: 'VAN-09', type: 'Van',
-        maxLoadCapacityKg: 750, odometerKm: 241900, acquisitionCost: 590000,
-        status: 'Retired', region: 'Surat', createdById: fleetManager.id,
-      },
-    }),
-    prisma.vehicle.create({
-      data: {
-        registrationNumber: 'GJ01AB3345', nameModel: 'TRUCK-04', type: 'Truck',
-        maxLoadCapacityKg: 8000, odometerKm: 95000, acquisitionCost: 3200000,
-        status: 'Available', region: 'Vadodara', createdById: fleetManager.id,
-      },
-    }),
-  ]);
+  // 3. Generate 30 Vehicles
+  const vehicleTypes = ['Van', 'Truck', 'Mini', 'Bus'];
+  const regions = ['Gandhinagar', 'Ahmedabad', 'Surat', 'Vadodara', 'Rajkot'];
+  const generatedVehicles = [];
 
-  // 4. Create drivers
-  const drivers = await Promise.all([
-    prisma.driver.create({
-      data: {
-        name: 'Alex', licenseNumber: 'DL-88213', licenseCategory: 'LMV',
-        licenseExpiryDate: new Date('2028-12-31'), contactNumber: '9876500001',
-        safetyScore: 96, tripCompliancePct: 96, status: 'Available',
-        createdById: fleetManager.id,
-      },
-    }),
-    prisma.driver.create({
-      data: {
-        name: 'John', licenseNumber: 'DL-44120', licenseCategory: 'HMV',
-        licenseExpiryDate: new Date('2025-03-15'), contactNumber: '9822000002',
-        safetyScore: 81, tripCompliancePct: 81, status: 'Suspended',
-        createdById: fleetManager.id,
-      },
-    }),
-    prisma.driver.create({
-      data: {
-        name: 'Priya', licenseNumber: 'DL-77031', licenseCategory: 'LMV',
-        licenseExpiryDate: new Date('2027-08-20'), contactNumber: '9910000003',
-        safetyScore: 99, tripCompliancePct: 99, status: 'Available',
-        createdById: fleetManager.id,
-      },
-    }),
-    prisma.driver.create({
-      data: {
-        name: 'Suresh', licenseNumber: 'DL-40045', licenseCategory: 'HMV',
-        licenseExpiryDate: new Date('2027-01-10'), contactNumber: '9744000004',
-        safetyScore: 88, tripCompliancePct: 88, status: 'Available',
-        createdById: fleetManager.id,
-      },
-    }),
-  ]);
+  for (let i = 1; i <= 30; i++) {
+    const type = vehicleTypes[Math.floor(Math.random() * vehicleTypes.length)];
+    const capacity = type === 'Truck' ? Math.floor(Math.random() * 5000 + 4000) : Math.floor(Math.random() * 1500 + 500);
+    const cost = type === 'Truck' ? Math.floor(Math.random() * 2000000 + 1500000) : Math.floor(Math.random() * 500000 + 400000);
+    
+    // Make 2 vehicles 'In Shop' and 3 'Retired', rest 'Available'
+    let status = 'Available';
+    if (i === 12 || i === 25) status = 'In_Shop';
+    if (i === 5 || i === 18 || i === 29) status = 'Retired';
 
-  // 5. Create trips
-  const trips = await Promise.all([
-    prisma.trip.create({
+    generatedVehicles.push(await prisma.vehicle.create({
       data: {
-        tripCode: 'TR001', source: 'Gandhinagar Depot', destination: 'Ahmedabad Hub',
-        vehicleId: vehicles[0].id, driverId: drivers[0].id,
-        cargoWeightKg: 450, plannedDistanceKm: 45, status: 'Completed',
-        actualDistanceKm: 48, fuelConsumedLiters: 12, finalOdometerKm: 74048,
-        revenue: 5000, dispatchedAt: new Date('2026-07-10T08:00:00Z'),
-        completedAt: new Date('2026-07-10T14:00:00Z'), createdById: dispatcher.id,
-      },
-    }),
-    prisma.trip.create({
-      data: {
-        tripCode: 'TR002', source: 'Vatva Industrial Area', destination: 'Sanand Warehouse',
-        vehicleId: vehicles[4].id, driverId: drivers[3].id,
-        cargoWeightKg: 3000, plannedDistanceKm: 35, status: 'Draft',
-        revenue: 8000, createdById: dispatcher.id,
-      },
-    }),
-    prisma.trip.create({
-      data: {
-        tripCode: 'TR003', source: 'Mansa', destination: 'Kalol Depot',
-        cargoWeightKg: 200, plannedDistanceKm: 60, status: 'Cancelled',
-        cancelledAt: new Date('2026-07-11T10:00:00Z'), createdById: dispatcher.id,
-      },
-    }),
-  ]);
-
-  // 6. Create maintenance logs
-  await Promise.all([
-    prisma.maintenanceLog.create({
-      data: {
-        vehicleId: vehicles[0].id, serviceType: 'Oil Change', cost: 2500,
-        serviceDate: new Date('2026-07-07'), status: 'Completed',
-        completedAt: new Date('2026-07-08'), createdById: fleetManager.id,
-      },
-    }),
-    prisma.maintenanceLog.create({
-      data: {
-        vehicleId: vehicles[1].id, serviceType: 'Engine Repair', cost: 18000,
-        serviceDate: new Date('2026-07-09'), status: 'Completed',
-        completedAt: new Date('2026-07-11'), createdById: fleetManager.id,
-      },
-    }),
-    prisma.maintenanceLog.create({
-      data: {
-        vehicleId: vehicles[2].id, serviceType: 'Tyre Replace', cost: 6200,
-        serviceDate: new Date('2026-07-11'), status: 'Active',
+        registrationNumber: `GJ${String(Math.floor(Math.random() * 90) + 10).padStart(2, '0')}AB${String(Math.floor(Math.random() * 9000) + 1000)}`,
+        nameModel: `${type.toUpperCase()}-${String(i).padStart(2, '0')}`,
+        type: type,
+        maxLoadCapacityKg: capacity,
+        odometerKm: Math.floor(Math.random() * 200000 + 10000),
+        acquisitionCost: cost,
+        status: status as any,
+        region: regions[Math.floor(Math.random() * regions.length)],
         createdById: fleetManager.id,
       },
-    }),
-  ]);
+    }));
+  }
 
-  // Set MINI-03 to In Shop (active maintenance)
-  await prisma.vehicle.update({ where: { id: vehicles[2].id }, data: { status: 'In_Shop' } });
+  // 4. Generate 20 Drivers
+  const firstNames = ['Amit', 'Raj', 'Sanjay', 'Mukesh', 'Ramesh', 'Suresh', 'Dinesh', 'Vinod', 'Anil', 'Sunil', 'Vijay', 'Rahul', 'Kiran', 'Nitin', 'Prakash', 'Deepak', 'Ganesh', 'Kishore', 'Mohan', 'Hari'];
+  const generatedDrivers = [];
 
-  // 7. Create fuel logs
-  await Promise.all([
-    prisma.fuelLog.create({
+  for (let i = 0; i < 20; i++) {
+    let status = 'Available';
+    if (i === 3 || i === 14) status = 'Suspended';
+    if (i === 7 || i === 11) status = 'Off_Duty';
+
+    generatedDrivers.push(await prisma.driver.create({
       data: {
-        vehicleId: vehicles[0].id, tripId: trips[0].id,
-        liters: 42, cost: 3150, fuelDate: new Date('2026-07-05'),
+        name: firstNames[i],
+        licenseNumber: `DL-${String(Math.floor(Math.random() * 90000) + 10000)}`,
+        licenseCategory: Math.random() > 0.5 ? 'LMV' : 'HMV',
+        licenseExpiryDate: randomDate(new Date('2024-01-01'), new Date('2029-12-31')),
+        contactNumber: `9${String(Math.floor(Math.random() * 900000000) + 100000000)}`,
+        safetyScore: Math.floor(Math.random() * 30 + 70), // 70 to 100
+        tripCompliancePct: Math.floor(Math.random() * 20 + 80), // 80 to 100
+        status: status as any,
         createdById: fleetManager.id,
       },
-    }),
-    prisma.fuelLog.create({
-      data: {
-        vehicleId: vehicles[1].id,
-        liters: 110, cost: 8400, fuelDate: new Date('2026-07-06'),
-        createdById: fleetManager.id,
-      },
-    }),
-    prisma.fuelLog.create({
-      data: {
-        vehicleId: vehicles[2].id,
-        liters: 28, cost: 2050, fuelDate: new Date('2026-07-06'),
-        createdById: fleetManager.id,
-      },
-    }),
-  ]);
+    }));
+  }
 
-  // 8. Create expenses
-  await Promise.all([
-    prisma.expense.create({
+  // 5. Generate 40 Trips (Spread over last 3 months)
+  const locations = ['Gandhinagar Depot', 'Ahmedabad Hub', 'Sanand Warehouse', 'Vatva Industrial Area', 'Surat Central', 'Vadodara Terminal', 'Rajkot Hub', 'Mansa', 'Kalol Depot'];
+  const generatedTrips = [];
+  
+  const now = new Date();
+  const threeMonthsAgo = new Date();
+  threeMonthsAgo.setMonth(now.getMonth() - 3);
+
+  for (let i = 1; i <= 40; i++) {
+    const v = generatedVehicles[Math.floor(Math.random() * generatedVehicles.length)];
+    const d = generatedDrivers[Math.floor(Math.random() * generatedDrivers.length)];
+    
+    // Status distribution
+    const rand = Math.random();
+    let status = 'Completed';
+    if (rand > 0.9) status = 'Draft';
+    else if (rand > 0.8) status = 'Cancelled';
+    
+    const plannedDistance = Math.floor(Math.random() * 300 + 20);
+    const cargoWeight = Math.floor(Math.random() * (v.maxLoadCapacityKg - 100) + 50);
+    const revenue = plannedDistance * (Math.floor(Math.random() * 50 + 100)); // ₹100-150 per km
+    
+    const dispatchedDate = randomDate(threeMonthsAgo, now);
+    const completedDate = new Date(dispatchedDate.getTime() + (Math.random() * 12 + 2) * 60 * 60 * 1000); // 2-14 hours later
+
+    generatedTrips.push(await prisma.trip.create({
       data: {
-        tripId: trips[0].id, vehicleId: vehicles[0].id,
-        tollCost: 120, otherCost: 0, maintenanceCost: 0,
-        description: 'Highway toll', createdById: fleetManager.id,
+        tripCode: `TR${String(i).padStart(3, '0')}`,
+        source: locations[Math.floor(Math.random() * locations.length)],
+        destination: locations[Math.floor(Math.random() * locations.length)],
+        vehicleId: status !== 'Draft' ? v.id : null,
+        driverId: status !== 'Draft' ? d.id : null,
+        cargoWeightKg: cargoWeight,
+        plannedDistanceKm: plannedDistance,
+        actualDistanceKm: status === 'Completed' ? plannedDistance + Math.floor(Math.random() * 20 - 5) : null,
+        fuelConsumedLiters: status === 'Completed' ? Math.floor(plannedDistance / (Math.random() * 4 + 4)) : null, // 4-8 kmpl
+        finalOdometerKm: status === 'Completed' ? v.odometerKm + plannedDistance : null,
+        status: status as any,
+        revenue: status === 'Completed' ? revenue : null,
+        dispatchedAt: (status === 'Completed' || status === 'Cancelled') ? dispatchedDate : null,
+        completedAt: status === 'Completed' ? completedDate : null,
+        cancelledAt: status === 'Cancelled' ? completedDate : null,
+        createdById: dispatcher.id,
       },
-    }),
-    prisma.expense.create({
+    }));
+  }
+
+  // 6. Generate 20 Fuel Logs
+  for (let i = 0; i < 20; i++) {
+    const trip = generatedTrips.filter(t => t.status === 'Completed')[Math.floor(Math.random() * generatedTrips.filter(t => t.status === 'Completed').length)];
+    if (!trip) continue;
+    
+    const liters = trip.fuelConsumedLiters || Math.floor(Math.random() * 100 + 20);
+    await prisma.fuelLog.create({
       data: {
-        tripId: null, vehicleId: vehicles[1].id,
-        tollCost: 340, otherCost: 150, maintenanceCost: 18000,
-        description: 'Engine repair + tolls', createdById: fleetManager.id,
+        vehicleId: trip.vehicleId!,
+        tripId: trip.id,
+        liters: liters,
+        cost: liters * 95, // ~95 rupees per liter
+        fuelDate: trip.completedAt || new Date(),
+        createdById: fleetManager.id,
       },
-    }),
-  ]);
+    });
+  }
+
+  // 7. Generate 15 Maintenance Logs
+  const services = ['Oil Change', 'Engine Repair', 'Tyre Replace', 'Brake Service', 'Battery Replacement', 'Full Service'];
+  for (let i = 0; i < 15; i++) {
+    const v = generatedVehicles[Math.floor(Math.random() * generatedVehicles.length)];
+    const sType = services[Math.floor(Math.random() * services.length)];
+    const cost = Math.floor(Math.random() * 15000 + 2000);
+    const serviceDate = randomDate(threeMonthsAgo, now);
+    
+    let status = 'Completed';
+    if (v.status === 'In_Shop') status = 'Active';
+
+    await prisma.maintenanceLog.create({
+      data: {
+        vehicleId: v.id,
+        serviceType: sType,
+        cost: cost,
+        serviceDate: serviceDate,
+        status: status as any,
+        completedAt: status === 'Completed' ? new Date(serviceDate.getTime() + 2 * 24 * 60 * 60 * 1000) : null,
+        createdById: fleetManager.id,
+      },
+    });
+  }
+
+  // 8. Generate 10 Expenses
+  const expDesc = ['Highway toll', 'State entry tax', 'Driver accommodation', 'Minor repair on road', 'Parking fee', 'Weighbridge charge'];
+  for (let i = 0; i < 10; i++) {
+    const trip = generatedTrips.filter(t => t.status === 'Completed')[Math.floor(Math.random() * generatedTrips.filter(t => t.status === 'Completed').length)];
+    if (!trip) continue;
+
+    await prisma.expense.create({
+      data: {
+        tripId: trip.id,
+        vehicleId: trip.vehicleId!,
+        tollCost: Math.floor(Math.random() * 1000 + 100),
+        otherCost: Math.floor(Math.random() * 2000),
+        maintenanceCost: Math.random() > 0.8 ? Math.floor(Math.random() * 5000) : 0,
+        description: expDesc[Math.floor(Math.random() * expDesc.length)],
+        createdById: fleetManager.id,
+      },
+    });
+  }
 
   // 9. Create settings
   await Promise.all([
-    prisma.setting.create({ data: { key: 'depot_name', value: 'Gandhinagar Depot GJ4' } }),
+    prisma.setting.create({ data: { key: 'depot_name', value: 'National Transit Hub' } }),
     prisma.setting.create({ data: { key: 'currency', value: 'INR (₹)' } }),
     prisma.setting.create({ data: { key: 'distance_unit', value: 'Kilometers' } }),
   ]);
 
-  console.log('✅ Seed completed successfully!');
+  console.log('✅ Expanded Seed completed successfully!');
   console.log('\n📋 Login Credentials (password: password123):');
   console.log('   Fleet Manager:     fleet@transitops.in');
   console.log('   Dispatcher:        dispatch@transitops.in');

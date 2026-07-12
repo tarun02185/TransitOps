@@ -61,8 +61,8 @@ export class AnalyticsService {
     const fuelLogs = await prisma.fuelLog.findMany();
     const maintenanceLogs = await prisma.maintenanceLog.findMany();
 
-    const costMap: Record<string, { name: string; cost: number }> = {};
-    vehicles.forEach(v => { costMap[v.id] = { name: v.nameModel, cost: 0 }; });
+    const costMap: Record<string, { vehicle: string; cost: number }> = {};
+    vehicles.forEach(v => { costMap[v.id] = { vehicle: v.nameModel, cost: 0 }; });
     fuelLogs.forEach(f => { if (costMap[f.vehicleId]) costMap[f.vehicleId].cost += f.cost; });
     maintenanceLogs.forEach(m => { if (costMap[m.vehicleId]) costMap[m.vehicleId].cost += m.cost; });
 

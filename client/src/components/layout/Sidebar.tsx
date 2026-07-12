@@ -8,6 +8,7 @@ import {
   LayoutDashboard, Truck, Users, Route, Wrench,
   Fuel, BarChart3, Settings, LogOut, Bus
 } from 'lucide-react';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 const NAV_ITEMS: Record<string, { label: string; href: string; icon: React.ReactNode }> = {
   dashboard: { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard size={20} /> },
@@ -27,7 +28,7 @@ export default function Sidebar() {
   const allowedItems = ROLE_SIDEBAR_ITEMS[role] || [];
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-60 bg-slate-800 text-slate-200 flex flex-col z-50">
+    <aside className="fixed left-0 top-0 h-screen w-60 bg-slate-800 dark:bg-[#0B1220] text-slate-200 flex flex-col z-50 transition-colors border-r dark:border-white/10">
       {/* Logo */}
       <div className="px-5 py-6 flex items-center gap-3">
         <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center">
@@ -50,10 +51,10 @@ export default function Sidebar() {
             <Link
               key={key}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive
                   ? 'bg-amber-500/10 text-amber-500 border-l-[3px] border-amber-500 -ml-[3px] pl-[15px]'
-                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white dark:hover:bg-white/5'
               }`}
             >
               {item.icon}
@@ -64,10 +65,14 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom */}
-      <div className="px-3 pb-4">
+      <div className="px-3 pb-4 space-y-2">
+        <div className="px-3 py-2 flex items-center justify-between">
+          <span className="text-sm font-medium text-slate-400">Theme</span>
+          <ThemeToggle />
+        </div>
         <button
           onClick={logout}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:bg-white/5 hover:text-white w-full transition-all"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:bg-white/5 hover:text-white dark:hover:bg-white/5 w-full transition-all"
         >
           <LogOut size={20} />
           <span>Sign Out</span>
