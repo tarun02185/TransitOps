@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum VehicleStatus {
+  Available
+  On_Trip    @map("On Trip")
+  In_Shop    @map("In Shop")
+  Retired
+}
+
+enum DriverStatus {
+  Available
+  On_Trip    @map("On Trip")
+  Off_Duty   @map("Off Duty")
+  Suspended
+}
+
+enum TripStatus {
+  Draft
+  Dispatched
+  Completed
+  Cancelled
+}
+
+enum MaintenanceStatus {
+  Active
+  Completed
+}
+
+enum LicenseCategory {
+  LMV
+  HMV
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String    @map("password_hash")
+  fullName            String    @map("full_name")
+  roleId              String    @map("role_id")
+  role                Role      @relation(fields: [roleId], references: [id])
+  isActive            Boolean   @default(true) @map("is_active")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  lastLoginAt         DateTime? @map("last_login_at")
+  refreshToken        String?   @map("refresh_token")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  vehiclesCreated     Vehicle[]
+  driversCreated      Driver[]
+  tripsCreated        Trip[]
+  maintenanceCreated  MaintenanceLog[]
+  fuelLogsCreated     FuelLog[]
+  expensesCreated     Expense[]
+  settingsUpdated     Setting[]
+
+  @@map("users")
+}
+
+model Vehicle {
+  id                 String        @id @default(uuid())
+  registrationNumber String        @unique @map("registration_number")
+  nameModel          String        @map("name_model")
+  type               String
+  maxLoadCapacityKg  Float         @map("max_load_capacity_kg")
+  odometerKm         Float         @default(0) @map("odometer_km")
+  acquisitionCost    Float         @map("acquisition_cost")
+  status             VehicleStatus @default(Available)
+  region             String?
+  createdById        String        @map("created_by")
+  createdBy          User          @relation(fields: [createdById], references: [id])
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  trips              Trip[]
+  maintenanceLogs    MaintenanceLog[]
+  fuelLogs           FuelLog[]
+  expenses           Expense[]
+
+  @@index([status])
+  @@index([type])
+  @@map("vehicles")
+}
+
+model Driver {
+  id                String       @id @default(uuid())
+  name              String
+  licenseNumber     String       @unique @map("license_number")
+  licenseCategory   String       @map("license_category")
+  licenseExpiryDate DateTime     @map("license_expiry_date") @db.Date
+  contactNumber     String       @map("contact_number")
+  safetyScore       Float        @default(100) @map("safety_score")
+  tripCompliancePct Float        @default(100) @map("trip_compliance_pct")
+  status            DriverStatus @default(Available)
+  createdById       String       @map("created_by")
+  createdBy         User         @relation(fields: [createdById], references: [id])
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  trips             Trip[]
+
+  @@index([status])
+  @@map("drivers")
+}
+
+model Trip {
+  id                 String     @id @default(uuid())
+  tripCode           String     @unique @map("trip_code")
+  source             String
+  destination        String
+  vehicleId          String?    @map("vehicle_id")
+  vehicle            Vehicle?   @relation(fields: [vehicleId], references: [id])
+  driverId           String?    @map("driver_id")
+  driver             Driver?    @relation(fields: [driverId], references: [id])
+  cargoWeightKg      Float      @map("cargo_weight_kg")
+  plannedDistanceKm  Float      @map("planned_distance_km")
+  actualDistanceKm   Float?     @map("actual_distance_km")
+  fuelConsumedLiters Float?     @map("fuel_consumed_liters")
+  finalOdometerKm    Float?     @map("final_odometer_km")
+  status             TripStatus @default(Draft)
+  eta                String?
+  notes              String?
+  revenue            Float?
+  dispatchedAt       DateTime?  @map("dispatched_at")
+  completedAt        DateTime?  @map("completed_at")
+  cancelledAt        DateTime?  @map("cancelled_at")
+  createdById        String     @map("created_by")
+  createdBy          User       @relation(fields: [createdById], references: [id])
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  fuelLogs           FuelLog[]
+  expenses           Expense[]
+
+  @@index([status])
+  @@index([vehicleId])
+  @@index([driverId])
+  @@map("trips")
+}
+
+model MaintenanceLog {
+  id          String            @id @default(uuid())
+  vehicleId   String            @map("vehicle_id")
+  vehicle     Vehicle           @relation(fields: [vehicleId], references: [id])
+  serviceType String            @map("service_type")
+  cost        Float
+  serviceDate DateTime          @map("service_date") @db.Date
+  status      MaintenanceStatus @default(Active)
+  notes       String?
+  completedAt DateTime?         @map("completed_at")
+  createdById String            @map("created_by")
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  @@index([vehicleId])
+  @@index([status])
+  @@map("maintenance_logs")
+}
+
+model FuelLog {
+  id          String   @id @default(uuid())
+  vehicleId   String   @map("vehicle_id")
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
+  tripId      String?  @map("trip_id")
+  trip        Trip?    @relation(fields: [tripId], references: [id])
+  liters      Float
+  cost        Float
+  fuelDate    DateTime @map("fuel_date") @db.Date
+  createdById String   @map("created_by")
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([vehicleId])
+  @@index([tripId])
+  @@map("fuel_logs")
+}
+
+model Expense {
+  id              String   @id @default(uuid())
+  tripId          String?  @map("trip_id")
+  trip            Trip?    @relation(fields: [tripId], references: [id])
+  vehicleId       String   @map("vehicle_id")
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id])
+  tollCost        Float    @default(0) @map("toll_cost")
+  otherCost       Float    @default(0) @map("other_cost")
+  maintenanceCost Float    @default(0) @map("maintenance_cost")
+  description     String?
+  createdById     String   @map("created_by")
+  createdBy       User     @relation(fields: [createdById], references: [id])
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([tripId])
+  @@index([vehicleId])
+  @@map("expenses")
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedById String? @map("updated_by")
+  updatedBy   User?   @relation(fields: [updatedById], references: [id])
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
