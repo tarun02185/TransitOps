@@ -42,3 +42,8 @@ brain/
 artifacts/
 scratch/
 .gemini/
+
+# AI planning docs & UI references
+UI_documentation/
+docs/
+TransitOps_Smart_Transport_Operations_Platform.md
